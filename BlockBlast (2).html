@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Block Blast — Собери линию!</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: white;
+  min-height: 100vh;
+  overflow-x: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.app {
+  min-height: 100vh;
+  transition: background 0.6s ease;
+  padding: 15px;
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+}
+.header { text-align: center; padding: 15px 0 10px; }
+.title {
+  font-size: clamp(2rem, 8vw, 3.5rem);
+  font-weight: 900;
+  background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: glow 3s ease-in-out infinite;
+  letter-spacing: 2px;
+}
+@keyframes glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.3); }
+}
+.subtitle { color: #b8b8d4; margin-top: 8px; font-size: 0.95rem; }
+.menu {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.btn {
+  padding: 10px 18px;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 12px;
+  background: rgba(255,255,255,0.1);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  backdrop-filter: blur(10px);
+  font-size: 0.9rem;
+}
+.btn:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
+.btn:active { transform: translateY(0); }
+.btn-primary {
+  background: linear-gradient(135deg, #ff6b6b, #feca57);
+  color: black;
+  border: none;
+}
+.mode-selector {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 10px 0 15px;
+  flex-wrap: wrap;
+}
+.mode-btn {
+  padding: 8px 16px;
+  border: 2px solid rgba(255,255,255,0.2);
+  border-radius: 12px;
+  background: rgba(255,255,255,0.05);
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.mode-btn.active {
+  background: linear-gradient(135deg, #48dbfb, #1dd1a1);
+  border-color: transparent;
+}
+.game-container {
+  max-width: 600px;
+  margin: 0 auto;
+  background: rgba(0,0,0,0.35);
+  border-radius: 24px;
+  padding: 15px;
+  border: 1px solid rgba(255,255,255,0.1);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.score-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 15px;
+  position: relative;
+}
+.score-item {
+  background: rgba(255,255,255,0.08);
+  padding: 8px;
+  border-radius: 12px;
+  text-align: center;
+}
+.score-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: #b8b8d4;
+  letter-spacing: 1px;
+}
+.score-value {
+  font-size: clamp(1.1rem, 4vw, 1.6rem);
+  font-weight: 700;
+  color: #feca57;
+}
+.score-popup {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #1dd1a1;
+  font-weight: 700;
+  font-size: 1.2rem;
+  animation: scoreFloat 1.2s ease-out forwards;
+  pointer-events: none;
+  z-index: 10;
+}
+@keyframes scoreFloat {
+  0% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-40px); }
+}
+.combo-indicator {
+  text-align: center;
+  margin-bottom: 10px;
+  min-height: 28px;
+}
+.combo-text {
+  display: inline-block;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #ff9ff3;
+  animation: comboShake 0.5s ease-in-out;
+}
+@keyframes comboShake {
+  0%, 100% { transform: translateX(0) scale(1); }
+  20% { transform: translateX(-4px) scale(1.1); }
+  40% { transform: translateX(4px) scale(1.15); }
+  60% { transform: translateX(-3px) scale(1.1); }
+  80% { transform: translateX(3px) scale(1.05); }
+}
+.board-wrap { position: relative; margin-bottom: 15px; }
+.board {
+  display: grid;
+  gap: 3px;
+  background: rgba(0,0,0,0.5);
+  padding: 8px;
+  border-radius: 16px;
+  aspect-ratio: 1;
+  touch-action: none;
+}
+.cell {
+  background: rgba(255,255,255,0.06);
+  border-radius: 4px;
+  transition: background 0.15s, transform 0.15s;
+  position: relative;
+}
+.cell.filled {
+  box-shadow: inset 0 0 10px rgba(255,255,255,0.3), 0 0 8px currentColor;
+}
+.cell.preview-valid {
+  background: rgba(255,255,255,0.3) !important;
+  box-shadow: inset 0 0 10px rgba(255,255,255,0.5);
+}
+.cell.preview-invalid {
+  background: rgba(255,100,100,0.4) !important;
+}
+.cell.clearing {
+  animation: clearAnim 0.5s ease-out forwards;
+}
+@keyframes clearAnim {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.4); background: #fff !important; box-shadow: 0 0 20px rgba(255,255,255,0.8); }
+  100% { transform: scale(0); opacity: 0; }
+}
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  justify-content: center;
+  align-items: center;
+  min-height: 120px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 16px;
+  padding: 15px;
+}
+.piece {
+  position: relative;
+  cursor: grab;
+  transition: opacity 0.2s, transform 0.2s;
+  touch-action: none;
+}
+.piece:hover { transform: scale(1.08); }
+.piece:active { cursor: grabbing; }
+.piece.dragging { opacity: 0.25; transform: scale(0.9); }
+.piece-cell {
+  position: absolute;
+  border-radius: 4px;
+  box-shadow: inset 0 0 6px rgba(255,255,255,0.35);
+}
+.drag-ghost {
+  position: fixed;
+  pointer-events: none;
+  z-index: 1000;
+}
+.drag-ghost-cell {
+  position: absolute;
+  border-radius: 4px;
+  box-shadow: inset 0 0 8px rgba(255,255,255,0.4), 0 0 15px currentColor;
+  opacity: 0.92;
+}
+
+/* ===== Game Over Menu ===== */
+.game-over-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+  animation: fadeIn 0.3s ease-out;
+  padding: 20px;
+}
+.game-over-menu {
+  background: linear-gradient(135deg, rgba(30,30,60,0.95), rgba(20,20,40,0.95));
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 24px;
+  padding: 30px 25px;
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  animation: menuPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes menuPop {
+  from { opacity: 0; transform: scale(0.8) translateY(20px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.game-over-menu .icon {
+  font-size: 4rem;
+  margin-bottom: 10px;
+  animation: iconBounce 0.6s ease-out;
+}
+@keyframes iconBounce {
+  0% { transform: scale(0) rotate(-20deg); }
+  60% { transform: scale(1.2) rotate(10deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.game-over-menu h2 {
+  font-size: 1.8rem;
+  margin-bottom: 8px;
+  background: linear-gradient(90deg, #ff6b6b, #feca57);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.game-over-menu .reason {
+  color: #ff9f43;
+  font-size: 0.9rem;
+  margin: 10px 0;
+  padding: 10px;
+  background: rgba(255,159,67,0.1);
+  border-radius: 10px;
+  border: 1px dashed rgba(255,159,67,0.4);
+}
+.game-over-menu .stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 20px 0;
+}
+.game-over-menu .stat {
+  background: rgba(255,255,255,0.06);
+  padding: 12px 6px;
+  border-radius: 12px;
+}
+.game-over-menu .stat-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: #b8b8d4;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+.game-over-menu .stat-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #feca57;
+}
+.game-over-menu .new-record {
+  color: #1dd1a1;
+  font-weight: 700;
+  font-size: 1rem;
+  margin-bottom: 15px;
+  animation: pulseGlow 1.5s ease-in-out infinite;
+}
+@keyframes pulseGlow {
+  0%, 100% { text-shadow: 0 0 10px rgba(29,209,161,0.5); }
+  50% { text-shadow: 0 0 20px rgba(29,209,161,0.9); }
+}
+.game-over-menu .menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 15px;
+}
+.game-over-menu .menu-btn {
+  padding: 14px 20px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.game-over-menu .menu-btn:hover { transform: translateY(-2px); }
+.game-over-menu .menu-btn:active { transform: translateY(0); }
+.menu-btn.primary {
+  background: linear-gradient(135deg, #ff6b6b, #feca57);
+  color: black;
+  box-shadow: 0 8px 20px rgba(255,107,107,0.3);
+}
+.menu-btn.secondary {
+  background: rgba(255,255,255,0.1);
+  color: white;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.menu-btn.secondary:hover { background: rgba(255,255,255,0.18); }
+
+/* ===== Pause / In-game Menu ===== */
+.pause-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+  animation: fadeIn 0.25s ease-out;
+  padding: 20px;
+}
+.pause-menu {
+  background: linear-gradient(135deg, rgba(30,30,60,0.95), rgba(20,20,40,0.95));
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 24px;
+  padding: 30px 25px;
+  max-width: 380px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  animation: menuPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.pause-menu h2 {
+  font-size: 1.6rem;
+  margin-bottom: 20px;
+}
+.pause-menu .menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ===== Leaders ===== */
+.leaders-wrap {
+  max-width: 600px;
+  margin: 0 auto;
+  background: rgba(0,0,0,0.35);
+  border-radius: 24px;
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,0.1);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.leader-item {
+  display: grid;
+  grid-template-columns: 50px 1fr 90px;
+  gap: 10px;
+  padding: 12px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  align-items: center;
+  transition: background 0.2s;
+}
+.leader-item:hover { background: rgba(255,255,255,0.1); }
+.leader-item.top-1 { background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,165,0,0.1)); border: 1px solid rgba(255,215,0,0.3); }
+.leader-item.top-2 { background: linear-gradient(135deg, rgba(192,192,192,0.15), rgba(169,169,169,0.08)); border: 1px solid rgba(192,192,192,0.3); }
+.leader-item.top-3 { background: linear-gradient(135deg, rgba(205,127,50,0.15), rgba(184,115,51,0.08)); border: 1px solid rgba(205,127,50,0.3); }
+.leader-rank {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #feca57;
+  text-align: center;
+}
+.leader-name { font-weight: 600; font-size: 1rem; }
+.leader-date { font-size: 0.75rem; color: #b8b8d4; margin-top: 2px; }
+.leader-score {
+  text-align: right;
+  color: #1dd1a1;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.empty-leaders {
+  text-align: center;
+  color: #b8b8d4;
+  padding: 40px 20px;
+  font-size: 1rem;
+}
+
+/* ===== Feedback Form ===== */
+.feedback-section {
+  max-width: 600px;
+  margin: 20px auto;
+  background: rgba(0,0,0,0.35);
+  border-radius: 24px;
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,0.1);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.feedback-title {
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  background: linear-gradient(90deg, #48dbfb, #1dd1a1);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.feedback-subtitle {
+  color: #b8b8d4;
+  font-size: 0.9rem;
+  margin-bottom: 15px;
+}
+.feedback-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  background: linear-gradient(135deg, #48dbfb, #1dd1a1);
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.2s;
+  box-shadow: 0 8px 20px rgba(72,219,251,0.3);
+}
+.feedback-toggle:hover { transform: scale(1.05); }
+.feedback-toggle:active { transform: scale(0.98); }
+.feedback-form-wrap {
+  overflow: hidden;
+  transition: max-height 0.5s ease, opacity 0.4s ease, margin-top 0.4s ease;
+  max-height: 0;
+  opacity: 0;
+  margin-top: 0;
+}
+.feedback-form-wrap.open {
+  max-height: 750px;
+  opacity: 1;
+  margin-top: 15px;
+}
+.feedback-form-wrap iframe {
+  width: 100%;
+  min-height: 600px;
+  height: 650px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.feedback-note {
+  text-align: center;
+  color: rgba(255,255,255,0.5);
+  font-size: 0.75rem;
+  margin-top: 10px;
+}
+
+.footer {
+  text-align: center;
+  padding: 20px;
+  color: rgba(255,255,255,0.5);
+  font-size: 0.85rem;
+}
+.theme-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 20px;
+  font-size: 0.75rem;
+  color: #b8b8d4;
+  margin-top: 8px;
+}
+@media (max-width: 500px) {
+  .app { padding: 10px; }
+  .game-container, .leaders-wrap, .feedback-section { padding: 12px; }
+  .btn { padding: 8px 14px; font-size: 0.8rem; }
+  .mode-btn { padding: 6px 12px; font-size: 0.75rem; }
+  .feedback-form-wrap iframe { min-height: 650px; height: 700px; }
+  .game-over-menu, .pause-menu { padding: 24px 18px; }
+}
+</style>
+</head>
+<body>
+<div id="app" class="app"></div>
+<script>
+'use strict';
+
+const MODES = {
+  classic: { size: 8, name: 'Классика' },
+  mini:    { size: 6, name: 'Мини' },
+  large:   { size: 10, name: 'Большой' },
+};
+
+const COLORS = ['#ff6b6b', '#feca57', '#48dbfb', '#1dd1a1', '#ff9ff3', '#f368e0', '#54a0ff', '#ff9f43'];
+
+const SHAPES = [
+  [[1]],
+  [[1,1]], [[1],[1]],
+  [[1,1,1]], [[1],[1],[1]],
+  [[1,1,1,1]], [[1],[1],[1],[1]],
+  [[1,1],[1,1]],
+  [[1,1,1],[1,0,0]], [[1,1,1],[0,0,1]],
+  [[1,0,0],[1,1,1]], [[0,0,1],[1,1,1]],
+  [[1,1],[1,0]], [[1,1],[0,1]], [[1,0],[1,1]], [[0,1],[1,1]],
+  [[1,1,1],[1,1,1]],
+  [[1,1,1,1],[1,0,0,0]],
+  [[1,1,1],[0,1,0],[0,1,0]],
+  [[1,1,1,1],[0,0,1,1]],
+  [[1,1],[1,0],[1,0]], [[1,1],[0,1],[0,1]],
+  [[1,0],[1,0],[1,1]], [[0,1],[0,1],[1,1]],
+];
+
+const THEMES = [
+  { name: 'Космос',   bg: 'linear-gradient(135deg, #0f0c29, #302b63, #24243e)' },
+  { name: 'Закат',    bg: 'linear-gradient(135deg, #ff6b6b, #feca57, #ff9ff3)' },
+  { name: 'Океан',    bg: 'linear-gradient(135deg, #0077b6, #00b4d8, #90e0ef)' },
+  { name: 'Лес',      bg: 'linear-gradient(135deg, #1b4332, #2d6a4f, #52b788)' },
+  { name: 'Фиолет',   bg: 'linear-gradient(135deg, #3a0ca3, #7209b7, #f72585)' },
+  { name: 'Ночь',     bg: 'linear-gradient(135deg, #000000, #1a1a2e, #16213e)' },
+  { name: 'Неон',     bg: 'linear-gradient(135deg, #ff006e, #8338ec, #3a86ff)' },
+  { name: 'Пустыня',  bg: 'linear-gradient(135deg, #9c6644, #e76f51, #f4a261)' },
+  { name: 'Арктика',  bg: 'linear-gradient(135deg, #023e8a, #0077b6, #48cae4)' },
+  { name: 'Сакура',   bg: 'linear-gradient(135deg, #ffafcc, #f72585, #7209b7)' },
+  { name: 'Изумруд',  bg: 'linear-gradient(135deg, #004d40, #00796b, #26a69a)' },
+  { name: 'Лава',     bg: 'linear-gradient(135deg, #6a040f, #d00000, #faa307)' },
+];
+
+const state = {
+  mode: 'classic',
+  board: [],
+  pieces: [],
+  score: 0,
+  linesCount: 0,
+  combo: 0,
+  gameOver: false,
+  gameOverReason: '',
+  dragPieceIdx: null,
+  dragPos: null,
+  previewCells: { cells: new Set(), valid: false },
+  clearingCells: new Set(),
+  theme: THEMES[0],
+  leaders: {},
+  screen: 'game',
+  showCombo: false,
+  scorePopup: null,
+  cellSize: 50,
+  busy: false,
+  pauseOpen: false,
+  formOpen: false,
+};
+
+let comboTimer = null;
+let popupTimer = null;
+
+// ========== Storage ==========
+function loadState() {
+  try {
+    const saved = localStorage.getItem('bb_state_v3');
+    if (saved) {
+      const data = JSON.parse(saved);
+      state.leaders = data.leaders || {};
+      state.mode = data.mode || 'classic';
+    }
+  } catch (e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('bb_state_v3', JSON.stringify({
+      leaders: state.leaders,
+      mode: state.mode,
+    }));
+  } catch (e) {}
+}
+
+// ========== Game Logic ==========
+function newGame() {
+  const size = MODES[state.mode].size;
+  state.board = Array.from({ length: size }, () => Array(size).fill(null));
+  state.pieces = spawnPieces();
+  state.score = 0;
+  state.linesCount = 0;
+  state.combo = 0;
+  state.gameOver = false;
+  state.gameOverReason = '';
+  state.clearingCells = new Set();
+  state.previewCells = { cells: new Set(), valid: false };
+  state.dragPieceIdx = null;
+  state.dragPos = null;
+  state.showCombo = false;
+  state.scorePopup = null;
+  state.screen = 'game';
+  state.busy = false;
+  state.pauseOpen = false;
+  state.theme = THEMES[Math.floor(Math.random() * THEMES.length)];
+  renderFull();
+}
+
+function spawnPieces() {
+  return [randomPiece(), randomPiece(), randomPiece()];
+}
+
+function randomPiece() {
+  const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+  const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+  return { shape, color, used: false };
+}
+
+function canPlace(board, shape, r, c) {
+  const size = board.length;
+  for (let dr = 0; dr < shape.length; dr++) {
+    for (let dc = 0; dc < shape[0].length; dc++) {
+      if (!shape[dr][dc]) continue;
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr < 0 || nr >= size || nc < 0 || nc >= size) return false;
+      if (board[nr][nc]) return false;
+    }
+  }
+  return true;
+}
+
+function canPlaceAnywhere(board, piece) {
+  const size = board.length;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (canPlace(board, piece.shape, r, c)) return true;
+    }
+  }
+  return false;
+}
+
+function findClearableCells(board) {
+  const toClear = new Set();
+  const size = board.length;
+  for (let r = 0; r < size; r++) {
+    if (board[r].every(v => v !== null)) {
+      for (let c = 0; c < size; c++) toClear.add(`${r},${c}`);
+    }
+  }
+  for (let c = 0; c < size; c++) {
+    let full = true;
+    for (let r = 0; r < size; r++) {
+      if (!board[r][c]) { full = false; break; }
+    }
+    if (full) {
+      for (let r = 0; r < size; r++) toClear.add(`${r},${c}`);
+    }
+  }
+  return toClear;
+}
+
+function checkGameOver() {
+  if (state.gameOver) return;
+  const remaining = state.pieces.filter(p => !p.used);
+  if (remaining.length === 0) return;
+  const anyCanPlace = remaining.some(p => canPlaceAnywhere(state.board, p));
+  if (!anyCanPlace) {
+    state.gameOver = true;
+    state.gameOverReason = 'Нет места для размещения оставшихся фигур';
+    saveLeader();
+    renderGameOverOverlay();
+  }
+}
+
+function afterPlace() {
+  if (state.pieces.every(p => p.used)) {
+    state.pieces = spawnPieces();
+    renderPieces();
+  }
+  checkGameOver();
+  state.busy = false;
+}
+
+function handlePlace(pieceIdx, r, c) {
+  if (state.busy) return;
+  const piece = state.pieces[pieceIdx];
+  if (!piece || piece.used) return;
+  if (!canPlace(state.board, piece.shape, r, c)) return;
+
+  state.busy = true;
+
+  const newBoard = state.board.map(row => [...row]);
+  let cellsPlaced = 0;
+  piece.shape.forEach((row, dr) => {
+    row.forEach((v, dc) => {
+      if (v) {
+        newBoard[r + dr][c + dc] = piece.color;
+        cellsPlaced++;
+      }
+    });
+  });
+  state.board = newBoard;
+  state.score += cellsPlaced;
+  piece.used = true;
+
+  const toClear = findClearableCells(newBoard);
+  if (toClear.size > 0) {
+    state.clearingCells = toClear;
+    state.combo++;
+    state.showCombo = true;
+    clearTimeout(comboTimer);
+    comboTimer = setTimeout(() => { state.showCombo = false; renderCombo(); }, 1500);
+    const bonus = toClear.size * 10 + (state.combo > 1 ? state.combo * 20 : 0);
+    state.scorePopup = { value: bonus, key: Date.now() };
+    clearTimeout(popupTimer);
+    popupTimer = setTimeout(() => { state.scorePopup = null; renderScore(); }, 1200);
+
+    setTimeout(() => {
+      const clearedBoard = state.board.map(row => [...row]);
+      toClear.forEach(key => {
+        const [cr, cc] = key.split(',').map(Number);
+        clearedBoard[cr][cc] = null;
+      });
+      state.board = clearedBoard;
+      state.score += bonus;
+      state.linesCount++;
+      state.clearingCells = new Set();
+      renderBoard();
+      renderScore();
+      afterPlace();
+    }, 500);
+  } else {
+    state.combo = 0;
+    afterPlace();
+  }
+
+  renderBoard();
+  renderPieces();
+  renderScore();
+  renderCombo();
+}
+
+function saveLeader() {
+  if (!state.leaders[state.mode]) state.leaders[state.mode] = [];
+  let name = '';
+  try {
+    name = prompt(`💥 Игра окончена!\nПричина: ${state.gameOverReason}\n\nВаш счёт: ${state.score}\nВведите ваше имя:`) || 'Аноним';
+  } catch (e) {
+    name = 'Аноним';
+  }
+  state.leaders[state.mode].push({
+    name: name.slice(0, 20),
+    score: state.score,
+    date: new Date().toLocaleDateString('ru-RU'),
+  });
+  state.leaders[state.mode].sort((a, b) => b.score - a.score);
+  state.leaders[state.mode] = state.leaders[state.mode].slice(0, 10);
+  saveState();
+}
+
+function getBest() {
+  if (!state.leaders[state.mode] || state.leaders[state.mode].length === 0) return 0;
+  return state.leaders[state.mode][0].score;
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  saveState();
+  newGame();
+}
+
+function changeTheme() {
+  let newTheme;
+  do {
+    newTheme = THEMES[Math.floor(Math.random() * THEMES.length)];
+  } while (newTheme.name === state.theme.name && THEMES.length > 1);
+  state.theme = newTheme;
+  renderFull();
+}
+
+function showLeaders() {
+  state.screen = 'leaders';
+  state.pauseOpen = false;
+  renderFull();
+}
+
+function showGame() {
+  state.screen = 'game';
+  renderFull();
+}
+
+function togglePause() {
+  state.pauseOpen = !state.pauseOpen;
+  renderPauseOverlay();
+}
+
+function closePause() {
+  state.pauseOpen = false;
+  renderPauseOverlay();
+}
+
+function toggleForm() {
+  state.formOpen = !state.formOpen;
+  const wrap = document.getElementById('feedback-form-wrap');
+  if (wrap) {
+    wrap.classList.toggle('open', state.formOpen);
+  }
+  const btn = document.getElementById('feedback-toggle-btn');
+  if (btn) {
+    btn.innerHTML = state.formOpen
+      ? '🙈 Скрыть форму <span style="transform: rotate(180deg); display: inline-block;">▾</span>'
+      : '💬 Оставить отзыв ▾';
+  }
+}
+
+// ========== Rendering ==========
+function computeCellSize() {
+  const container = document.querySelector('.game-container');
+  if (!container) return;
+  const width = container.clientWidth - 30;
+  const size = MODES[state.mode].size;
+  const gap = 3;
+  const padding = 8;
+  state.cellSize = Math.floor((width - padding * 2 - (size - 1) * gap) / size);
+  if (state.cellSize < 20) state.cellSize = 20;
+  if (state.cellSize > 70) state.cellSize = 70;
+}
+
+function renderFull() {
+  const app = document.getElementById('app');
+  app.style.background = state.theme.bg;
+
+  if (state.screen === 'leaders') {
+    app.innerHTML = renderLeadersScreen();
+  } else {
+    app.innerHTML = renderGameScreen();
+    requestAnimationFrame(() => {
+      computeCellSize();
+      renderBoard();
+      renderPieces();
+      renderScore();
+      renderCombo();
+      if (state.gameOver) renderGameOverOverlay();
+    });
+  }
+  attachEvents();
+}
+
+function renderGameScreen() {
+  const best = Math.max(state.score, getBest());
+  return `
+    <div class="header">
+      <h1 class="title">BLOCK BLAST</h1>
+      <p class="subtitle">Размещай фигуры и заполняй линии!</p>
+      <div class="theme-badge">🎨 ${state.theme.name}</div>
+    </div>
+    <div class="menu">
+      <button class="btn btn-primary" data-action="new-game">🎮 Новая игра</button>
+      <button class="btn" data-action="change-theme">🎨 Дизайн</button>
+      <button class="btn" data-action="show-leaders">🏆 Лидеры</button>
+      <button class="btn" data-action="toggle-pause">⏸ Меню</button>
+    </div>
+    <div class="mode-selector">
+      ${Object.entries(MODES).map(([key, mode]) => `
+        <button class="mode-btn ${state.mode === key ? 'active' : ''}" data-mode="${key}">
+          ${mode.name} (${mode.size}×${mode.size})
+        </button>
+      `).join('')}
+    </div>
+    <div class="game-container">
+      <div class="score-bar">
+        <div class="score-item">
+          <div class="score-label">Счёт</div>
+          <div class="score-value" id="score">${state.score}</div>
+        </div>
+        <div class="score-item">
+          <div class="score-label">Рекорд</div>
+          <div class="score-value" id="best">${best}</div>
+        </div>
+        <div class="score-item">
+          <div class="score-label">Линий</div>
+          <div class="score-value" id="lines">${state.linesCount}</div>
+        </div>
+        <div id="score-popup-slot"></div>
+      </div>
+      <div class="combo-indicator" id="combo-slot"></div>
+      <div class="board-wrap">
+        <div class="board" id="board" style="grid-template-columns: repeat(${MODES[state.mode].size}, 1fr);"></div>
+      </div>
+      <div class="tray" id="tray"></div>
+    </div>
+    ${renderFeedbackSection()}
+    <div class="footer">© 2026 Block Blast — Сделано с ❤️</div>
+  `;
+}
+
+function renderFeedbackSection() {
+  return `
+    <section class="feedback-section">
+      <div style="text-align: center;">
+        <div style="font-size: 2.5rem; margin-bottom: 8px;">💬</div>
+        <h2 class="feedback-title">Обратная связь</h2>
+        <p class="feedback-subtitle">Есть вопросы, предложения или нашли ошибку? Поделитесь своим мнением!</p>
+        <button class="feedback-toggle" id="feedback-toggle-btn" data-action="toggle-form">
+          ${state.formOpen ? '🙈 Скрыть форму <span style="transform: rotate(180deg); display: inline-block;">▾</span>' : '💬 Оставить отзыв ▾'}
+        </button>
+      </div>
+      <div class="feedback-form-wrap ${state.formOpen ? 'open' : ''}" id="feedback-form-wrap">
+        <iframe
+          src="https://docs.google.com/forms/d/e/1FAIpQLSfvjKKFakcGvGHes5p9SRr_SMdrS6aFxCGR43h2BAajgTs8hA/viewform?embedded=true"
+          title="Форма обратной связи"
+          loading="lazy"
+        >Загрузка…</iframe>
+        <p class="feedback-note">Форма защищена Google. Ваши данные в безопасности 🔒</p>
+      </div>
+    </section>
+  `;
+}
+
+// Рендер фигуры через absolute positioning — только занятые клетки
+function renderPieceCells(shape, color, cellSize, gap) {
+  let html = '';
+  const rows = shape.length;
+  const cols = shape[0].length;
+  const step = cellSize + gap;
+  for (let dr = 0; dr < rows; dr++) {
+    for (let dc = 0; dc < cols; dc++) {
+      if (shape[dr][dc]) {
+        html += `<div class="piece-cell" style="
+          width: ${cellSize}px;
+          height: ${cellSize}px;
+          left: ${dc * step}px;
+          top: ${dr * step}px;
+          background: ${color};
+          color: ${color};
+        "></div>`;
+      }
+    }
+  }
+  return html;
+}
+
+function renderBoard() {
+  const boardEl = document.getElementById('board');
+  if (!boardEl) return;
+  const size = MODES[state.mode].size;
+  let html = '';
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const key = `${r},${c}`;
+      const cell = state.board[r][c];
+      const isClearing = state.clearingCells.has(key);
+      const isPreview = state.previewCells.cells.has(key);
+      const previewValid = state.previewCells.valid;
+
+      let classes = 'cell';
+      if (cell && !isClearing) classes += ' filled';
+      if (isClearing) classes += ' clearing';
+      if (isPreview && previewValid && !cell) classes += ' preview-valid';
+      if (isPreview && !previewValid) classes += ' preview-invalid';
+
+      const style = cell && !isClearing ? `background: ${cell}; color: ${cell};` : '';
+      html += `<div class="${classes}" style="${style}"></div>`;
+    }
+  }
+  boardEl.innerHTML = html;
+}
+
+function renderPieces() {
+  const trayEl = document.getElementById('tray');
+  if (!trayEl) return;
+  const cs = state.cellSize;
+  const gap = 3;
+  let html = '';
+  state.pieces.forEach((piece, idx) => {
+    if (piece.used) {
+      // Пустой слот — минимальный размер, чтобы не ломать flex
+      html += `<div class="piece" style="width: ${cs}px; height: ${cs}px; visibility: hidden;"></div>`;
+      return;
+    }
+    const isDragging = state.dragPieceIdx === idx;
+    const rows = piece.shape.length;
+    const cols = piece.shape[0].length;
+    const step = cs + gap;
+    const width = cols * cs + (cols - 1) * gap;
+    const height = rows * cs + (rows - 1) * gap;
+    html += `
+      <div class="piece ${isDragging ? 'dragging' : ''}" data-piece-idx="${idx}" style="width: ${width}px; height: ${height}px;">
+        ${renderPieceCells(piece.shape, piece.color, cs, gap)}
+      </div>
+    `;
+  });
+  trayEl.innerHTML = html;
+}
+
+function renderScore() {
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const linesEl = document.getElementById('lines');
+  const popupSlot = document.getElementById('score-popup-slot');
+  if (scoreEl) scoreEl.textContent = state.score;
+  if (bestEl) bestEl.textContent = Math.max(state.score, getBest());
+  if (linesEl) linesEl.textContent = state.linesCount;
+  if (popupSlot) {
+    if (state.scorePopup) {
+      popupSlot.innerHTML = `<div class="score-popup" key="${state.scorePopup.key}">+${state.scorePopup.value}</div>`;
+    } else {
+      popupSlot.innerHTML = '';
+    }
+  }
+}
+
+function renderCombo() {
+  const slot = document.getElementById('combo-slot');
+  if (!slot) return;
+  if (state.showCombo && state.combo > 1) {
+    slot.innerHTML = `<span class="combo-text">🔥 COMBO x${state.combo}!</span>`;
+  } else {
+    slot.innerHTML = '';
+  }
+}
+
+function renderGameOverOverlay() {
+  // Удаляем старое окно, если есть
+  const old = document.getElementById('game-over-overlay');
+  if (old) old.remove();
+
+  const isNewRecord = state.score > 0 && state.score >= getBest();
+  const overlay = document.createElement('div');
+  overlay.id = 'game-over-overlay';
+  overlay.className = 'game-over-overlay';
+  overlay.innerHTML = `
+    <div class="game-over-menu">
+      <div class="icon">💥</div>
+      <h2>Игра окончена!</h2>
+      <div class="reason">📍 ${escapeHtml(state.gameOverReason || 'Нет места для размещения оставшихся фигур')}</div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Счёт</div>
+          <div class="stat-value">${state.score}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Рекорд</div>
+          <div class="stat-value">${getBest()}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Линий</div>
+          <div class="stat-value">${state.linesCount}</div>
+        </div>
+      </div>
+      ${isNewRecord ? '<div class="new-record">🎉 Новый рекорд!</div>' : ''}
+      <div class="menu-buttons">
+        <button class="menu-btn primary" data-action="new-game">🎮 Играть снова</button>
+        <button class="menu-btn secondary" data-action="show-leaders">🏆 Таблица лидеров</button>
+        <button class="menu-btn secondary" data-action="change-theme-from-go">🎨 Сменить дизайн</button>
+        <button class="menu-btn secondary" data-action="change-mode-from-go">🎯 Сменить режим</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  // Привязываем события
+  overlay.querySelectorAll('[data-action]').forEach(btn => {
+    btn.onclick = (e) => {
+      const action = e.currentTarget.dataset.action;
+      if (action === 'new-game') {
+        overlay.remove();
+        newGame();
+      }
+      if (action === 'show-leaders') {
+        overlay.remove();
+        showLeaders();
+      }
+      if (action === 'change-theme-from-go') {
+        changeTheme();
+        // Перерисовываем меню с актуальной темой
+        overlay.remove();
+        if (state.gameOver) renderGameOverOverlay();
+      }
+      if (action === 'change-mode-from-go') {
+        // Циклически переключаем режим
+        const keys = Object.keys(MODES);
+        const curIdx = keys.indexOf(state.mode);
+        const nextMode = keys[(curIdx + 1) % keys.length];
+        setMode(nextMode);
+      }
+    };
+  });
+}
+
+function renderPauseOverlay() {
+  const old = document.getElementById('pause-overlay');
+  if (old) old.remove();
+  if (!state.pauseOpen) return;
+
+  const overlay = document.createElement('div');
+  overlay.id = 'pause-overlay';
+  overlay.className = 'pause-overlay';
+  overlay.innerHTML = `
+    <div class="pause-menu">
+      <h2>⏸ Пауза</h2>
+      <div class="menu-buttons">
+        <button class="menu-btn primary" data-action="resume">▶ Продолжить игру</button>
+        <button class="menu-btn secondary" data-action="restart-from-pause">🔄 Начать заново</button>
+        <button class="menu-btn secondary" data-action="change-theme-from-pause">🎨 Сменить дизайн</button>
+        <button class="menu-btn secondary" data-action="show-leaders-from-pause">🏆 Таблица лидеров</button>
+        <button class="menu-btn secondary" data-action="quit-to-menu">🚪 Выйти в меню</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  overlay.querySelectorAll('[data-action]').forEach(btn => {
+    btn.onclick = (e) => {
+      const action = e.currentTarget.dataset.action;
+      if (action === 'resume') closePause();
+      if (action === 'restart-from-pause') {
+        overlay.remove();
+        state.pauseOpen = false;
+        newGame();
+      }
+      if (action === 'change-theme-from-pause') {
+        changeTheme();
+      }
+      if (action === 'show-leaders-from-pause') {
+        overlay.remove();
+        state.pauseOpen = false;
+        showLeaders();
+      }
+      if (action === 'quit-to-menu') {
+        overlay.remove();
+        state.pauseOpen = false;
+        showLeaders();
+      }
+    };
+  });
+}
+
+function renderLeadersScreen() {
+  const leaders = state.leaders[state.mode] || [];
+  return `
+    <div class="header">
+      <h1 class="title">🏆 Лидеры</h1>
+      <p class="subtitle">Режим: ${MODES[state.mode].name}</p>
+    </div>
+    <div class="menu">
+      <button class="btn" data-action="back-to-game">← Назад к игре</button>
+      <button class="btn btn-primary" data-action="new-game">🎮 Новая игра</button>
+    </div>
+    <div class="mode-selector">
+      ${Object.entries(MODES).map(([key, mode]) => `
+        <button class="mode-btn ${state.mode === key ? 'active' : ''}" data-mode="${key}">
+          ${mode.name}
+        </button>
+      `).join('')}
+    </div>
+    <div class="leaders-wrap">
+      ${leaders.length === 0 ? `
+        <div class="empty-leaders">
+          <div style="font-size: 3rem; margin-bottom: 10px;">🎯</div>
+          <p>Пока нет результатов.</p>
+          <p>Сыграйте первую игру!</p>
+        </div>
+      ` : `
+        ${leaders.map((leader, idx) => {
+          const topClass = idx === 0 ? 'top-1' : idx === 1 ? 'top-2' : idx === 2 ? 'top-3' : '';
+          const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+          return `
+            <div class="leader-item ${topClass}">
+              <div class="leader-rank">${medal}</div>
+              <div>
+                <div class="leader-name">${escapeHtml(leader.name)}</div>
+                <div class="leader-date">${leader.date}</div>
+              </div>
+              <div class="leader-score">${leader.score}</div>
+            </div>
+          `;
+        }).join('')}
+      `}
+    </div>
+    ${renderFeedbackSection()}
+    <div class="footer">© 2026 Block Blast</div>
+  `;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ========== Events ==========
+function attachEvents() {
+  document.querySelectorAll('[data-action]').forEach(btn => {
+    btn.onclick = (e) => {
+      const action = e.currentTarget.dataset.action;
+      if (action === 'new-game') newGame();
+      if (action === 'change-theme') changeTheme();
+      if (action === 'show-leaders') showLeaders();
+      if (action === 'back-to-game') showGame();
+      if (action === 'toggle-pause') togglePause();
+      if (action === 'toggle-form') toggleForm();
+    };
+  });
+
+  document.querySelectorAll('[data-mode]').forEach(btn => {
+    btn.onclick = (e) => {
+      setMode(e.currentTarget.dataset.mode);
+    };
+  });
+
+  const tray = document.getElementById('tray');
+  if (tray && !tray.dataset.listenerAttached) {
+    tray.addEventListener('pointerdown', (e) => {
+      if (state.gameOver || state.busy || state.pauseOpen) return;
+      const pieceEl = e.target.closest('.piece');
+      if (!pieceEl) return;
+      const idx = parseInt(pieceEl.dataset.pieceIdx);
+      if (isNaN(idx)) return;
+      if (state.pieces[idx].used) return;
+      e.preventDefault();
+      startDrag(idx, e.clientX, e.clientY);
+    });
+    tray.dataset.listenerAttached = 'true';
+  }
+}
+
+// ========== Drag & Drop ==========
+function startDrag(idx, x, y) {
+  state.dragPieceIdx = idx;
+  state.dragPos = { x, y };
+  renderPieces();
+  createDragGhost();
+
+  const onMove = (e) => {
+    e.preventDefault();
+    state.dragPos = { x: e.clientX, y: e.clientY };
+    updateDragGhost();
+    updatePreview(e.clientX, e.clientY);
+  };
+
+  const onUp = (e) => {
+    e.preventDefault();
+    const piece = state.pieces[idx];
+    const cellPos = getCellFromPointer(e.clientX, e.clientY, piece.shape);
+    if (cellPos && canPlace(state.board, piece.shape, cellPos.r, cellPos.c)) {
+      handlePlace(idx, cellPos.r, cellPos.c);
+    }
+    endDrag();
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+  };
+
+  window.addEventListener('pointermove', onMove, { passive: false });
+  window.addEventListener('pointerup', onUp, { passive: false });
+  window.addEventListener('pointercancel', onUp, { passive: false });
+}
+
+function createDragGhost() {
+  let ghost = document.getElementById('drag-ghost');
+  if (!ghost) {
+    ghost = document.createElement('div');
+    ghost.className = 'drag-ghost';
+    ghost.id = 'drag-ghost';
+    document.body.appendChild(ghost);
+  }
+  updateDragGhost();
+}
+
+function updateDragGhost() {
+  const ghost = document.getElementById('drag-ghost');
+  if (!ghost || state.dragPieceIdx === null) return;
+
+  const piece = state.pieces[state.dragPieceIdx];
+  const cs = state.cellSize;
+  const gap = 3;
+  const step = cs + gap;
+  const rows = piece.shape.length;
+  const cols = piece.shape[0].length;
+
+  const totalW = cols * cs + (cols - 1) * gap;
+  const totalH = rows * cs + (rows - 1) * gap;
+  ghost.style.width = totalW + 'px';
+  ghost.style.height = totalH + 'px';
+
+  let html = '';
+  for (let dr = 0; dr < rows; dr++) {
+    for (let dc = 0; dc < cols; dc++) {
+      if (piece.shape[dr][dc]) {
+        html += `<div class="drag-ghost-cell" style="
+          width: ${cs}px;
+          height: ${cs}px;
+          left: ${dc * step}px;
+          top: ${dr * step}px;
+          background: ${piece.color};
+          color: ${piece.color};
+        "></div>`;
+      }
+    }
+  }
+  ghost.innerHTML = html;
+
+  const offsetX = -totalW / 2;
+  const offsetY = -cs * 2.2;
+  ghost.style.left = (state.dragPos.x + offsetX) + 'px';
+  ghost.style.top = (state.dragPos.y + offsetY) + 'px';
+}
+
+function updatePreview(x, y) {
+  const piece = state.pieces[state.dragPieceIdx];
+  const cellPos = getCellFromPointer(x, y, piece.shape);
+
+  if (!cellPos) {
+    state.previewCells = { cells: new Set(), valid: false };
+    renderBoard();
+    return;
+  }
+
+  const valid = canPlace(state.board, piece.shape, cellPos.r, cellPos.c);
+  const cells = new Set();
+  const size = MODES[state.mode].size;
+  piece.shape.forEach((row, dr) => {
+    row.forEach((v, dc) => {
+      if (v) {
+        const nr = cellPos.r + dr;
+        const nc = cellPos.c + dc;
+        if (nr >= 0 && nr < size && nc >= 0 && nc < size) {
+          cells.add(`${nr},${nc}`);
+        }
+      }
+    });
+  });
+
+  state.previewCells = { cells, valid };
+  renderBoard();
+}
+
+function endDrag() {
+  state.dragPieceIdx = null;
+  state.dragPos = null;
+  state.previewCells = { cells: new Set(), valid: false };
+  const ghost = document.getElementById('drag-ghost');
+  if (ghost) ghost.remove();
+  renderPieces();
+  renderBoard();
+}
+
+function getCellFromPointer(x, y, shape) {
+  const boardEl = document.getElementById('board');
+  if (!boardEl) return null;
+
+  const rect = boardEl.getBoundingClientRect();
+  const padding = 8;
+  const innerWidth = rect.width - padding * 2;
+  const innerHeight = rect.height - padding * 2;
+  const size = MODES[state.mode].size;
+  const cellW = innerWidth / size;
+  const cellH = innerHeight / size;
+
+  const offsetY = -cellH * 2.2;
+  const offsetX = -(shape[0].length * cellW) / 2;
+  const px = x - rect.left - padding + offsetX;
+  const py = y - rect.top - padding + offsetY;
+
+  const c = Math.floor(px / cellW);
+  const r = Math.floor(py / cellH);
+
+  if (r < 0 || r >= size || c < 0 || c >= size) return null;
+  return { r, c };
+}
+
+// ========== Init ==========
+function init() {
+  loadState();
+  newGame();
+  window.addEventListener('resize', () => {
+    if (state.screen === 'game') {
+      computeCellSize();
+      renderBoard();
+      renderPieces();
+    }
+  });
+}
+
+init();
+</script>
+</body>
+</html>
